@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام تسجيل الحرارة على البلوك تشين - الإصدار المحسّن</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- ✅ شريط علوي محسّن -->
+<header class="topbar">
+    <h1 class="topbar-title"><i class="fas fa-thermometer-half"></i> نظام تسجيل الحرارة</h1>
+    <div class="topbar-right">
+        <button id="notificationBtn" class="topbar-icon"><i class="fas fa-bell"></i><span id="notificationCountTop" class="notification-count">0</span></button>
+        <button id="darkModeToggle" class="dark-toggle"><i class="fas fa-moon"></i></button>
+    </div>
+</header>
+
+<!-- شريط الإشعارات العلوي -->
+<div class="notification-bar" id="notificationBar">
+    <span id="notificationMessage">إشعار جديد</span>
+</div>
+
+<!-- لوحة الإشعارات -->
+<div class="notification-panel" id="notificationPanel">
+    <div class="notification-header">
+        <span>الإشعارات</span>
+        <button onclick="clearNotifications()" style="background: none; border: none; color: white; cursor: pointer; font-size: 0.9rem;">مسح الكل</button>
+    </div>
+    <div class="notification-list" id="notificationList">
+        <div class="notification-item">
+            <div class="notification-title">مرحباً بك!</div>
+            <div class="notification-message">جاري الاتصال بالنظام...</div>
+            <div class="notification-time" id="currentTime"></div>
+        </div>
+    </div>
+</div>
+
+<!-- مؤشر حالة الاتصال -->
+<div class="connection-status-indicator disconnected" id="connectionStatus">
+    <span><i class="fas fa-circle"></i></span> غير متصل
+</div>
+
+<!-- زر الانتقال للموبايل -->
+<a href="/go-to-mobile" class="mobile-nav-btn">
+    <i class="fas fa-mobile-alt"></i>
+    واجهة الموبايل
+</a>
+
+<div class="container">
+    <div class="hero">
+        <h1>نظام تسجيل الحرارة على البلوك تشين</h1>
+        <p class="subtitle">نظام متكامل لقراءة بيانات الحرارة من Arduino وإرسالها إلى البلوك تشين</p>
+    </div>
+
+    <div class="content">
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('overview', this)"><i class="fas fa-eye"></i> نظرة عامة</button>
+            <button class="tab" onclick="showTab('gateway', this)"><i class="fas fa-home"></i> البوابة الرئيسية</button>
+            <button class="tab" onclick="showTab('arduino', this)"><i class="fas fa-microchip"></i> Arduino</button>
+            <button class="tab" onclick="showTab('python', this)"><i class="fab fa-python"></i> Python</button>
+            <button class="tab" onclick="showTab('solidity', this)"><i class="fas fa-cube"></i> Solidity</button>
+            <button class="tab" onclick="showTab('demo', this)"><i class="fas fa-play-circle"></i> تجربة حية</button>
+        </div>
+
+        <div id="overview" class="tab-content active">
+            <div class="card">
+                <h2><i class="fas fa-project-diagram"></i> مخطط تدفق النظام</h2>
+                <div class="flow-diagram">
+                    <div class="flow-box">
+                        <span class="icon"><i class="fas fa-cube"></i></span>
+                        <strong>Blockchain</strong>
+                        <span>تخزين البيانات</span>
+                    </div>
+                    
+                    <div class="arrow"><i class="fas fa-arrow-right"></i></div>
+                    
+                    <div class="flow-box">
+                        <span class="icon"><i class="fab fa-python"></i></span>
+                        <strong>Python</strong>
+                        <span>معالجة البيانات</span>
+                    </div>
+                    
+                    <div class="arrow"><i class="fas fa-arrow-right"></i></div>
+                    
+                    <div class="flow-box">
+                        <span class="icon"><i class="fas fa-microchip"></i></span>
+                        <strong>Arduino</strong>
+                        <span>قراءة درجة الحرارة</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="live-data">
+                <div class="data-card">
+                    <div class="data-value" id="totalReadings">0</div>
+                    <div class="data-label">إجمالي القراءات</div>
+                </div>
+                <div class="data-card">
+                    <div class="data-value" id="avgTemp">--°C</div>
+                    <div class="data-label">متوسط الحرارة</div>
+                </div>
+                <div class="data-card">
+                    <div class="data-value" id="lastUpdate">--</div>
+                    <div class="data-label">آخر تحديث</div>
+                </div>
+                <div class="data-card">
+                    <div class="data-value" id="blockCount">0</div>
+                    <div class="data-label">عدد الكتل</div>
+                </div>
+            </div>
+        </div>
+<div id="gateway" class="tab-content">
+    <div class="gateway-section">
+        <div class="gateway-content">
+            <div class="gateway-logo"><i class="fas fa-project-diagram"></i></div>
+            <h1 class="gateway-title">نظام IoT البلوك تشين</h1>
+            <p class="gateway-subtitle">الثورة في مراقبة البيانات وتخزينها بشكل آمن وموثوق</p>
+            <div class="cta-buttons">
+                <a class="gateway-btn btn-telegram" href="https://t.me/tkg57" target="_blank">
+                    <span style="display: block; font-size: 0.9em; margin-bottom: 5px;">للاستفسار أو التعاون:</span>
+                    <span style="display: block; font-weight: bold; font-size: 1.1em;">تواصل مع المطور @tkg57</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2><i class="fas fa-bullseye"></i> الثورة التقنية في مراقبة البيانات</h2>
+        <p style="text-align: center; font-size: 1.2rem; max-width: 800px; margin: 0 auto 40px; color: var(--gray-600);">
+            نظام مبتكر يجمع بين دقة أجهزة الاستشعار الذكية وأمان تقنية البلوك تشين لتقديم حل متكامل 
+            لمراقبة الظروف البيئية بشكل لا مركزي وآمن. شاهد البيانات تتدفق في الوقت الحقيقي مع ضمان عدم إمكانية التلاعب بها.
+        </p>
+    </div>
+
+    <div class="card">
+        <h2><i class="fas fa-star"></i> الميزات التقنية المتقدمة</h2>
+        <div class="features-grid">
+            <div class="feature-card fade-in">
+                <div class="feature-icon"><i class="fas fa-lock"></i></div>
+                <h3>أمان البلوك تشين</h3>
+                <p>تخزين البيانات في سلسلة كتل موزعة تمنع التلاعب وتضمن الشفافية الكاملة. كل قراءة يتم تخزينها في كتلة آمنة لا يمكن تعديلها.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon"><i class="fas fa-thermometer-half"></i></div>
+                <h3>مراقبة حية فورية</h3>
+                <p>متابعة بيانات الحرارة في الوقت الفعلي مع دقة عالية تصل إلى 0.1°C. تحديثات فورية كل ثانية مع رسوم بيانية متحركة.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon"><i class="fas fa-chart-bar"></i></div>
+                <h3>تحليلات ذكية</h3>
+                <p>تقديم إحصائيات متقدمة وتقارير تفصيلية مع كشف الشذوذ التلقائي. متابعة المتوسطات والاتجاهات والانحرافات.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon"><i class="fas fa-link"></i></div>
+                <h3>تكامل متعدد</h3>
+                <p>دعم متعدد للأجهزة والبروتوكولات مع واجهات برمجة سهلة. تكامل سلس مع Arduino ومستشعرات LM35.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon"><i class="fas fa-database"></i></div>
+                <h3>تخزين موزع</h3>
+                <p>البيانات مخزنة بشكل موزع عبر عقد البلوك تشين، مما يزيد من موثوقية النظام ويحمي من فقدان المعلومات.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon"><i class="fas fa-expand-arrows-alt"></i></div>
+                <h3>قابلية التوسع</h3>
+                <p>تصميم مرن يسمح بإضافة أجهزة استشعار جديدة وتطبيقات إضافية. قابل للتكيف مع متطلبات مختلفة.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2><i class="fas fa-heart"></i> فوائد المشروع لسوريا في الوضع الراهن</h2>
+        <div class="benefits-grid">
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon"><i class="fas fa-hospital"></i></div>
+                <h3>دعم القطاع الصحي</h3>
+                <p>مراقبة درجات الحرارة في المستشفيات والمستوصفات ومستودعات الأدوية بشكل آمن وموثوق، مما يحافظ على فعالية الأدوية والمستلزمات الطبية.</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon"><i class="fas fa-bread-slice"></i></div>
+                <h3>ضمان سلامة الغذاء</h3>
+                <p>مراقبة سلاسل التبريد للمواد الغذائية والأدوية في ظل انقطاع الكهرباء المتكرر، مما يضمن وصول الغذاء الآمن للمواطنين.</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon"><i class="fas fa-tint"></i></div>
+                <h3>مراقبة الموارد المائية</h3>
+                <p>تتبع جودة المياه ودرجة حرارتها في خزانات المياه ومنشآت التوزيع، مما يساهم في الحفاظ على صحة المواطنين.</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon"><i class="fas fa-industry"></i></div>
+                <h3>إعادة الإعمار</h3>
+                <p>توفير حلول ذكية لمراقبة ظروف التخزين والإنتاج في المنشآت الصناعية والزراعية التي يتم إعادة تأهيلها.</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon"><i class="fas fa-battery-half"></i></div>
+                <h3>ترشيد الطاقة</h3>
+                <p>تحسين استهلاك الطاقة في المباني والمنشآت من خلال التحكم الذكي في أنظمة التدفئة والتبريد حسب الحاجة الفعلية.</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon"><i class="fas fa-shield-alt"></i></div>
+                <h3>الشفافية والمحاسبة</h3>
+                <p>ضمان شفافية توزيع المساعدات والإمدادات عبر نظام لا مركزي لا يمكن التلاعب به، مما يزيد من فعالية المساعدات الإنسانية.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2><i class="fas fa-th-large"></i> مجالات التطبيق العملي</h2>
+        <div class="applications-grid">
+            <div class="application-card fade-in">
+                <div class="application-icon"><i class="fas fa-hospital"></i></div>
+                <h3>الرعاية الصحية</h3>
+                <p class="application-desc">مراقبة ثلاجات الأدوية والمستشفيات والمختبرات الطبية للحفاظ على درجات الحرارة المناسبة</p>
+            </div>
+            <div class="application-card fade-in">
+                <div class="application-icon"><i class="fas fa-utensils"></i></div>
+                <h3>الصناعات الغذائية</h3>
+                <p class="application-desc">إدارة سلاسل التبريد للمواد الغذائية وضمان الجودة وسلامة المنتجات</p>
+            </div>
+            <div class="application-card fade-in">
+                <div class="application-icon"><i class="fas fa-industry"></i></div>
+                <h3>القطاع الصناعي</h3>
+                <p class="application-desc">مراقبة ظروف الإنتاج والتخزين في المصانع والمنشآت الصناعية</p>
+            </div>
+            <div class="application-card fade-in">
+                <div class="application-icon"><i class="fas fa-leaf"></i></div>
+                <h3>الزراعة الحديثة</h3>
+                <p class="application-desc">متابعة الصوب الزراعية والبيئات المتحكم بها لتحسين الإنتاجية</p>
+            </div>
+            <div class="application-card fade-in">
+                <div class="application-icon"><i class="fas fa-building"></i></div>
+                <h3>المباني الذكية</h3>
+                <p class="application-desc">إدارة أنظمة التدفئة والتبريد والتهوية بشكل آلي وموفر للطاقة</p>
+            </div>
+            <div class="application-card fade-in">
+                <div class="application-icon"><i class="fas fa-flask"></i></div>
+                <h3>البحث العلمي</h3>
+                <p class="application-desc">تسجيل البيانات التجريبية في المعامل وبيئات البحث بشكل آمن وموثوق</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <h2><i class="fas fa-rocket"></i> جاهز لاكتشاف المستقبل؟</h2>
+        <p style="font-size: 1.2rem; margin-bottom: 30px; color: var(--gray-600);">
+            انضم إلى ثورة إنترنت الأشياء والبلوك تشين. شاهد بنفسك كيف يمكن لتقنيات المستقبل أن تحل تحديات اليوم.
+        </p>
+        <div class="cta-buttons" style="max-width: 500px; margin: 0 auto;">
+            <a class="gateway-btn btn-telegram" href="https://t.me/tkg57" target="_blank">
+                <span style="display: block; font-size: 0.9em; margin-bottom: 5px;">لديك سؤال أو فكرة؟</span>
+                <span style="display: block; font-weight: bold; font-size: 1.1em;">تواصل مع المطور @tkg57</span>
+            </a>
+        </div>
+    </div>
+</div>
+        <div id="arduino" class="tab-content">
+            <div class="card">
+                <h2><i class="fas fa-microchip"></i> كود Arduino</h2>
+                <p>كود دقيق لقراءة درجة الحرارة وإرسالها عبر المنفذ التسلسلي</p>
+                
+                <div class="code-block">
+<pre>
+const int sensorPin = A0;
+float voltage, temperature;
+
+void setup() {
+    Serial.begin(9600);
+}
+
+void loop() {
+    int reading = analogRead(sensorPin);
+    voltage = reading * (5.0 / 1023.0);
+    temperature = voltage * 100.0;
+    Serial.println(temperature);
+    delay(1000);
+}
+</pre>
+                </div>
+                
+                <div class="interactive-demo">
+                    <h3><i class="fas fa-plug"></i> اتصال Arduino</h3>
+                    <div class="connection-status">
+                        <div id="arduinoConnectionStatus" class="status-indicator disconnected">
+                            <i class="fas fa-plug"></i> حالة الاتصال: غير متصل
+                        </div>
+                    </div>
+                    
+                    <div class="port-selector">
+                        <label for="portSelector">اختر منفذ Arduino:</label>
+                        <select id="portSelector">
+                            <option value="">-- اختر منفذًا --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="demo-controls">
+                        <button class="btn" onclick="requestSerialPermission()"><i class="fas fa-key"></i> طلب إذن الوصول</button>
+                        <button class="btn" onclick="connectToArduino()"><i class="fas fa-link"></i> فتح الاتصال</button>
+                        <button class="btn" onclick="disconnectArduino()"><i class="fas fa-unlink"></i> إغلاق الاتصال</button>
+                        <button class="btn" onclick="toggleSimulation()"><i class="fas fa-play"></i> تفعيل المحاكاة</button>
+                    </div>
+                    
+                    <div class="device-troubleshooting">
+                        <h3>استكشاف الأخطاء وإصلاحها</h3>
+                        <p>إذا لم يظهر جهاز Arduino في القائمة، جرب هذه الخطوات:</p>
+                        <div class="troubleshooting-steps">
+                            <div class="step">
+                                <span class="icon"><i class="fas fa-plug"></i></span>
+                                تأكد من توصيل Arduino
+                            </div>
+                            <div class="step">
+                                <span class="icon"><i class="fas fa-redo"></i></span>
+                                أعد تحميل المتصفح
+                            </div>
+                            <div class="step">
+                                <span class="icon"><i class="fas fa-desktop"></i></span>
+                                استخدم Chrome أو Edge
+                            </div>
+                            <div class="step">
+                                <span class="icon"><i class="fas fa-cog"></i></span>
+                                تثبيت تعريفات CH340
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="python" class="tab-content">
+            <div class="card">
+                <h2><i class="fab fa-python"></i> كود Python</h2>
+                <p>كود دقيق لقراءة البيانات من Arduino وإرسالها للبلوك تشين</p>
+                
+                <div class="code-block">
+<pre>
+import serial
+import time
+from web3 import Web3
+
+ser = serial.Serial('COM3', 9600, timeout=1)
+w3 = Web3(Web3.HTTPProvider('http://127.0.0.1:7545'))
+
+account = '0x9B6F214627Dfed660ba57469A1A9d2C607191A84'
+private_key = '0xfd38ab9a3b43a2141cae82ad501b39ccdb79f6c8c4f4cbf8d499bc2a97779be2'
+contract_address = '0x05995429ADf10d30644F5dC158A06a0cDD2B88f2'
+
+contract_abi = [
+    {
+        "inputs": [
+            {"name": "_timestamp", "type": "uint256"},
+            {"name": "_value", "type": "int256"}
+        ],
+        "name": "storeTemperature",
+        "type": "function"
+    }
+]
+
+contract = w3.eth.contract(address=contract_address, abi=contract_abi)
+
+while True:
+    line = ser.readline().decode('utf-8').strip()
+    
+    if line:
+        temp = float(line)
+        timestamp = int(time.time())
+        
+        txn = contract.functions.storeTemperature(timestamp, int(temp)).buildTransaction({
+            'from': account,
+            'nonce': w3.eth.get_transaction_count(account),
+            'gas': 200000,
+            'gasPrice': w3.toWei('50', 'gwei')
+        })
+        
+        signed_txn = w3.eth.account.sign_transaction(txn, private_key=private_key)
+        tx_hash = w3.eth.send_raw_transaction(signed_txn.rawTransaction)
+        
+        print(f"Temperature {temp}°C stored, tx: {tx_hash.hex()}")
+        time.sleep(1)
+</pre>
+                </div>
+                
+                <div class="interactive-demo">
+                    <h3><i class="fas fa-link"></i> حالة الاتصالات</h3>
+                    <div class="connection-status">
+                        <div class="status-indicator connected">
+                            <i class="fas fa-microchip"></i> Arduino: متصل
+                        </div>
+                        <div id="pythonBlockchainStatus" class="status-indicator disconnected">
+                            <i class="fas fa-cube"></i> Blockchain: غير متصل
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="solidity" class="tab-content">
+            <div class="card">
+                <h2><i class="fas fa-cube"></i> العقد الذكي</h2>
+                <p>عقد ذكي دقيق لتخزين بيانات درجة الحرارة</p>
+                
+                <div class="code-block">
+<pre>
+pragma solidity ^0.8.0;
+
+contract TemperatureStorage {
+    
+    struct Reading {
+        uint256 timestamp;
+        int256 value;
+    }
+
+    Reading[] public readings;
+
+    event TemperatureLogged(uint256 indexed timestamp, int256 value);
+
+    function storeTemperature(uint256 _timestamp, int256 _value) public {
+        readings.push(Reading(_timestamp, _value));
+        emit TemperatureLogged(_timestamp, _value);
+    }
+
+    function getReading(uint256 index) public view returns (uint256 timestamp, int256 value) {
+        require(index < readings.length, "Index out of bounds");
+        Reading storage r = readings[index];
+        return (r.timestamp, r.value);
+    }
+
+    function getCount() public view returns (uint256 count) {
+        return readings.length;
+    }
+}
+</pre>
+                </div>
+            </div>
+        </div>
+
+        <div id="demo" class="tab-content">
+            <div class="card">
+                <h2><i class="fas fa-play-circle"></i> تجربة النظام</h2>
+                
+                <div class="interactive-demo">
+                    <h3><i class="fas fa-thermometer-half"></i> مراقب الحرارة</h3>
+                    <div class="temperature-display">
+                        <div>درجة الحرارة الحالية</div>
+                        <div class="temp-value" id="liveTemp">--°C</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="liveProgress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="temp-chart" id="tempChart">
+                        <!-- سيتم إنشاء أشرطة الرسم البياني ديناميكيًا -->
+                    </div>
+                    
+                    <div class="live-data">
+                        <div class="data-card">
+                            <div class="data-value" id="liveReadings">0</div>
+                            <div class="data-label">القراءات</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-value" id="liveMin">--°C</div>
+                            <div class="data-label">الحد الأدنى</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-value" id="liveAvg">--°C</div>
+                            <div class="data-label">المتوسط</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-value" id="liveMax">--°C</div>
+                            <div class="data-label">الحد الأقصى</div>
+                        </div>
+                    </div>
+                    
+                    <div class="connection-status">
+                        <div id="arduinoStatus" class="status-indicator disconnected">
+                            <i class="fas fa-microchip"></i> Arduino: غير متصل
+                        </div>
+                        <div id="blockchainStatus" class="status-indicator disconnected">
+                            <i class="fas fa-cube"></i> البلوك تشين: غير متصل
+                        </div>
+                        <div id="simulationStatus" class="status-indicator disconnected">
+                            <i class="fas fa-play"></i> المحاكاة: غير نشطة
+                        </div>
+                    </div>
+
+                    <div class="demo-controls">
+                        <button class="btn primary" onclick="startLiveReading()"><i class="fas fa-play"></i> بدء المراقبة</button>
+                        <button class="btn" onclick="stopLiveReading()"><i class="fas fa-stop"></i> إيقاف</button>
+                        <button class="btn" onclick="resetDemo()"><i class="fas fa-redo"></i> إعادة تعيين</button>
+                        <button id="connectButton" class="btn connect" onclick="connectToBlockchain()"><i class="fas fa-link"></i> الاتصال بالبلوك تشين</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-clipboard-list"></i> سجل العمليات</h2>
+                <div id="activityLog" class="activity-log">
+                    <div style="color: var(--gray-500);">سجل العمليات سيظهر هنا...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- قسم البوابة الرئيسية -->
+        <div id="gateway" class="tab-content">
+            <div class="gateway-section">
+                <div class="gateway-content">
+                    <div class="gateway-logo"><i class="fas fa-project-diagram"></i></div>
+                    <h1 class="gateway-title">نظام IoT البلوك تشين</h1>
+                    <p class="gateway-subtitle">الثورة في مراقبة البيانات وتخزينها بشكل آمن وموثوق</p>
+                    <div class="cta-buttons">
+                        <a class="gateway-btn btn-telegram" href="https://t.me/tkg57" target="_blank">
+                            <span style="display: block; font-size: 0.9em; margin-bottom: 5px;">للاستفسار أو التعاون:</span>
+                            <span style="display: block; font-weight: bold; font-size: 1.1em;">تواصل مع المطور @tkg57</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- باقي محتوى البوابة الرئيسية -->
+        </div>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/notifications.js"></script>
+<script src="js/arduino.js"></script>
+<script src="js/blockchain.js"></script>
+<script src="js/charts.js"></script>
+</body>
+</html>
